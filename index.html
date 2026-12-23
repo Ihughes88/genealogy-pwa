@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#263b36">
+  <meta name="description" content="Your family history workspace">
+  <title>Genealogy</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light; --ink:#263b36; --muted:#687772; --line:#dce4df; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#f7f8f6; font-family:Arial,sans-serif; }
+    .app { height:100%; height:100dvh; display:flex; flex-direction:column; }
+    header { min-height:48px; padding:7px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#263b36; color:white; }
+    .brand { font-family:Georgia,serif; font-size:17px; letter-spacing:.02em; }
+    .actions { display:flex; align-items:center; gap:8px; }
+    button, .open-link { border:1px solid #ffffff55; background:#ffffff14; color:white; border-radius:7px; padding:7px 10px; font-size:12px; text-decoration:none; cursor:pointer; }
+    button:disabled { opacity:.5; cursor:default; }
+    main { position:relative; flex:1; min-height:0; }
+    iframe { display:block; width:100%; height:100%; border:0; background:#fff; }
+    .notice { display:none; position:absolute; z-index:2; left:12px; right:12px; bottom:12px; padding:11px 13px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); font-size:13px; box-shadow:0 3px 16px #0002; }
+    .notice.show { display:block; }
+    @media (max-width:520px) {
+      header { min-height:44px; padding:6px 10px; }
+      .brand { font-size:15px; }
+      button, .open-link { padding:7px 8px; font-size:11px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Genealogy</div>
+    <div class="actions">
+      <button id="installBtn" hidden>Install app</button>
+      <a class="open-link" id="openLink" target="_blank" rel="noopener">Open separately</a>
+    </div>
+  </header>
+  <main>
+    <iframe id="genealogyFrame" title="Genealogy application"
+      allow="clipboard-read; clipboard-write; fullscreen"
+      referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="notice" id="notice">
+      The genealogy workspace needs an internet connection. If it doesn't load, use “Open separately” and sign in to your Google account.
+    </div>
+  </main>
+</div>
+<script>
+  // Keep this URL aligned with the current Apps Script web-app deployment.
+  const APP_URL = "https://script.google.com/macros/s/AKfycby0g8H5DMSDr4IQHLlgyVcc0SX1czOoB_9RxZXuaH6cCPKHT0NnucMJAlaVy8f6R1EuJg/exec";
+
+  const frame = document.getElementById("genealogyFrame");
+  const openLink = document.getElementById("openLink");
+  const notice = document.getElementById("notice");
+  frame.src = APP_URL;
+  openLink.href = APP_URL;
+
+  let installPrompt = null;
+  const installBtn = document.getElementById("installBtn");
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    installBtn.hidden = false;
+  });
+
+  installBtn.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installBtn.hidden = true;
+  });
+
+  // iOS Safari does not expose beforeinstallprompt; users install via Share > Add to Home Screen.
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.navigator.standalone) {
+    notice.classList.add("show");
+    notice.textContent = "On iPhone or iPad: open this page in Safari, tap Share, then choose Add to Home Screen. The genealogy records still require an internet connection.";
+  }
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").catch(err => {
+        console.warn("PWA service worker registration failed:", err);
+      });
+    });
+  }
+</script>
+</body>
+</html>
