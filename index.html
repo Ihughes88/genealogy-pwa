@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=contain">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#263b36">
   <meta name="description" content="Your family history workspace">
   <title>Genealogy</title>
@@ -11,14 +13,17 @@
   <style>
     :root { color-scheme: light; --ink:#263b36; --muted:#687772; --line:#dce4df; }
     * { box-sizing:border-box; }
-    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#f7f8f6; font-family:Arial,sans-serif; }
-    .app { height:100%; height:100dvh; display:flex; flex-direction:column; }
-    header { min-height:48px; padding:7px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#263b36; color:white; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#263b36; font-family:Arial,sans-serif; }
+    /* The outer launcher owns the safe area. The embedded genealogy app need
+       not compensate for the iPhone status bar or home indicator. */
+    .app { width:100%; height:100%; height:100dvh; display:flex; flex-direction:column;
+      padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); }
+    header { flex:0 0 auto; min-height:48px; padding:7px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#263b36; color:white; }
     .brand { font-family:Georgia,serif; font-size:17px; letter-spacing:.02em; }
     .actions { display:flex; align-items:center; gap:8px; }
     button, .open-link { border:1px solid #ffffff55; background:#ffffff14; color:white; border-radius:7px; padding:7px 10px; font-size:12px; text-decoration:none; cursor:pointer; }
     button:disabled { opacity:.5; cursor:default; }
-    main { position:relative; flex:1; min-height:0; }
+    main { position:relative; flex:1; min-height:0; min-width:0; }
     iframe { display:block; width:100%; height:100%; border:0; background:#fff; }
     .notice { display:none; position:absolute; z-index:2; left:12px; right:12px; bottom:12px; padding:11px 13px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); font-size:13px; box-shadow:0 3px 16px #0002; }
     .notice.show { display:block; }
@@ -82,9 +87,11 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./service-worker.js").catch(err => {
-        console.warn("PWA service worker registration failed:", err);
-      });
+      navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" })
+        .then(registration => registration.update())
+        .catch(err => {
+          console.warn("PWA service worker registration or update failed:", err);
+        });
     });
   }
 </script>
